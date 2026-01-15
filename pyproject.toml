@@ -1,0 +1,24 @@
+[project]
+name = "chatcoachuserprofile"
+version = "0.1.0"
+description = "User Profile Service - 用户画像微服务"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "pydantic>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "hypothesis>=6.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+
+[tool.hypothesis]
+max_examples = 100
+deadline = 5000

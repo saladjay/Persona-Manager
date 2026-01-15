@@ -1,0 +1,265 @@
+好，我们直接奔着**「两周能上线、真能跑、能扩展」**来，不讲虚的。
+
+下面是一个**可落地的用户画像 + LLM 协同 MVP 架构**，我会按 **目标 → 架构 → 数据结构 → 关键逻辑 → 两周拆解计划** 来给你。
+
+---
+
+# 一、MVP 要解决什么（明确边界）
+
+**这个 MVP 不做的事：**
+
+* ❌ 不做复杂 embedding 画像
+* ❌ 不做跨设备长期建模
+* ❌ 不做多模型调度
+
+**这个 MVP 必须做到：**
+
+* ✅ 支持用户显式标签
+* ✅ 从历史对话中提炼 5–8 个行为偏好数值
+* ✅ 感知当前对话状态
+* ✅ 把画像“有效注入”到 LLM 回复中
+* ✅ 可解释、可调、可扩展
+
+---
+
+# 二、整体 MVP 架构（极简但完整）
+
+```text
+┌──────────────┐
+│   前端 / API │
+└──────┬───────┘
+       ↓
+┌─────────────────────┐
+│ Conversation Store  │  ← 只存最近 N 轮
+└──────┬──────────────┘
+       ↓
+┌─────────────────────────────┐
+│ User Profile Service (核心) │
+│ 1. 显式标签                  │
+│ 2. 行为偏好更新              │
+│ 3. 会话状态推断              │
+└──────┬──────────────────────┘
+       ↓
+┌─────────────────────────────┐
+│ Prompt Assembler             │ ← 画像 → Prompt
+└──────┬──────────────────────┘
+       ↓
+┌──────────────┐
+│     LLM      │
+└──────────────┘
+```
+
+> 技术选型：
+>
+> * **后端**：Python / Node 都行
+> * **存储**：Postgres / SQLite / Redis（MVP 用 Redis 就够）
+> * **LLM**：一个模型即可
+
+---
+
+# 三、核心数据结构（你可以直接用）
+
+## 1️⃣ 用户画像（Profile）— 单 JSON
+
+```json
+{
+  "user_id": "u_123",
+  "explicit": {
+    "response_style": ["structured", "concise"],
+    "forbidden": ["over-explanation"],
+    "role_preference": "thinking_partner"
+  },
+  "behavioral": {
+    "depth_preference": 0.75,
+    "example_need": 0.6,
+    "structure_need": 0.85,
+    "control_preference": 0.4,
+    "technical_level": 0.7
+  },
+  "updated_at": "2025-01-12"
+}
+```
+
+👉 **这就是 MVP 的“核心资产”**
+
+---
+
+## 2️⃣ 会话状态（Session State）— 每轮生成
+
+```json
+{
+  "goal": "design MVP architecture",
+  "interaction_mode": "expert",
+  "urgency": "low",
+  "confidence": "high"
+}
+```
+
+---
+
+## 3️⃣ 行为信号（Signals）— 不存，直接算
+
+```json
+{
+  "asked_for_examples": true,
+  "asked_why": true,
+  "rejected_answer": false,
+  "message_length": "long"
+}
+```
+
+---
+
+# 四、关键模块实现（MVP 版）
+
+---
+
+## 1️⃣ 行为偏好更新（最简可跑版）
+
+**规则驱动 > 机器学习（MVP 阶段）**
+
+```python
+def update_behavior(profile, signals):
+    if signals["asked_why"]:
+        profile["behavioral"]["depth_preference"] += 0.05
+
+    if signals["asked_for_examples"]:
+        profile["behavioral"]["example_need"] += 0.05
+
+    if signals["message_length"] == "long":
+        profile["behavioral"]["technical_level"] += 0.03
+
+    # clamp 0~1
+    for k in profile["behavioral"]:
+        profile["behavioral"][k] = max(0, min(1, profile["behavioral"][k]))
+
+    return profile
+```
+
+> 🟢 简单、可解释、两周稳稳上线
+> 🔴 不要一开始就用 embedding 或模型推断
+
+---
+
+## 2️⃣ 会话状态推断（极简）
+
+```python
+def infer_session_state(last_user_message):
+    return {
+        "goal": "system_design" if "架构" in last_user_message else "unknown",
+        "interaction_mode": "expert" if len(last_user_message) > 100 else "normal",
+        "urgency": "low"
+    }
+```
+
+---
+
+## 3️⃣ Prompt Assembler（这是成败关键）
+
+### Prompt 模板（直接可用）
+
+```text
+你是一个根据用户画像自适应回复的专家助手。
+
+【用户画像约束】
+- 回复风格：结构化、简洁
+- 深度偏好：高
+- 示例需求：中等
+- 禁止：过度解释
+
+【当前会话状态】
+- 目标：系统设计
+- 交互模式：专家协作
+
+【回复策略】
+1. 先给结论
+2. 再给架构图式说明
+3. 最后给可执行步骤
+4. 避免泛泛而谈
+
+【当前问题】
+{{user_message}}
+```
+
+> ⚠️ **不要直接 dump JSON 给模型**
+> 要“编译”成自然语言 + 规则
+
+---
+
+## 4️⃣ 可解释（非常加分，几乎零成本）
+
+在 Prompt 或系统日志里保留：
+
+```text
+本次回复策略原因：
+- depth_preference = 0.75 → 提供原理
+- structure_need = 0.85 → 使用列表
+```
+
+---
+
+# 五、两周上线拆解（现实可执行）
+
+### 🗓 Week 1：能跑
+
+**Day 1–2**
+
+* 定义 Profile JSON Schema
+* 用户显式标签 CRUD
+
+**Day 3–4**
+
+* Conversation Store（只保最近 10 轮）
+* 行为信号抽取（规则）
+
+**Day 5**
+
+* 行为偏好更新逻辑
+* Redis / DB 持久化
+
+---
+
+### 🗓 Week 2：好用
+
+**Day 6–7**
+
+* Session State 推断
+* Prompt Assembler
+
+**Day 8**
+
+* 接 LLM
+* 打通 end-to-end
+
+**Day 9**
+
+* 调 Prompt（非常重要）
+
+**Day 10**
+
+* 可解释日志
+* 灰度上线
+
+---
+
+# 六、MVP 之后你能自然进化到哪
+
+* 行为规则 → 小模型 / LLM 判断
+* 数值偏好 → Embedding + 聚类
+* 单画像 → 多角色画像
+* Prompt → Policy LLM
+
+---
+
+## 最后一句实话
+
+> **这个 MVP 的价值不在“智能”，而在“控制感”。**
+> 用户一旦感觉 AI“越来越懂我为什么要这样说”，你就赢了。
+
+如果你愿意，下一步我可以直接帮你：
+
+* 写 **Profile JSON Schema（正式版）**
+* 或直接给你 **FastAPI / Node 示例骨架**
+* 或帮你设计 **Prompt 编译 DSL**
+
+你更想往哪一步走？
