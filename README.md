@@ -1,93 +1,74 @@
-# ChatCoachUserProfile
+# User Profile Service（core/user_profile）
 
+本模块是 ChatCoach 的 **用户画像 core**（纯 Python 逻辑），核心目标：
 
+- 提供可解释、可回滚的用户画像存储与更新
+- 支持三层画像：显式标签 / 历史行为偏好 / 会话状态
+- 支持 Stage3：受控 Trait Vector（连续值、证据门控、冻结、回滚）
+- 支持 Policy Layer：`trait_vector → rule_table.json → policy instructions`
+- 输出 LLM 友好的序列化格式（Prompt / Tool / Memory）
 
-## Getting started
+> 重要：本 core 模块 **不包含任何 LLM 调用**。
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+---
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## 文档目录
 
-## Add your files
+- `docs/USAGE.md`：使用手册（Quickstart + 典型流程）
+- `docs/API_REFERENCE.md`：接口文档（ProfileManager / Policy / Models / Store）
+- `docs/RULE_TABLE_GUIDE.md`：`rule_table.json` 与策略编译说明
+- `docs/OPERATIONS.md`：运维注意事项（版本/回滚/配置发布/隐私）
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+仓库已有参考：
 
+- `用户画像服务技术构架.md`
+- `scenario.md`
+
+---
+
+## Quickstart（最小示例）
+
+```python
+from user_profile import ProfileManager
+
+mgr = ProfileManager()
+user_id = "u_001"
+
+profile = mgr.get_or_create_profile(user_id)
+
+mgr.quick_setup_profile(
+    user_id=user_id,
+    role=["恋爱教练"],
+    style=["简洁"],
+    forbidden=["说教"],
+    intimacy=60.0,
+)
+
+prompt = mgr.serialize_to_prompt(user_id, max_tokens=500, language="zh")
+print(prompt)
 ```
-cd existing_repo
-git remote add origin https://gitlab.zhizitech.org/ai/chatcoachuserprofile.git
-git branch -M main
-git push -uf origin main
+
+---
+
+## 典型链路（与 app 层配合）
+
+1. app 层（LLM）产出 trait mapping：MAP/NEW/DISCARD
+2. core：对 MAP 部分调用 `update_trait_vector_from_mappings`
+3. core：调用 `compile_trait_vector_to_policy` 产出策略指令
+4. app：将策略指令注入最终生成 prompt（PromptAssembler）
+5. new traits：进入 `new_trait_pool`，经运营 review 后 merge/promote（见 app 层实现）
+
+---
+
+## 运行示例 / 测试
+
+core 下示例：
+
+- `examples/profile_usage.py`
+- `examples/scenario_usage.py`
+
+测试：
+
+```bash
+pytest -q
 ```
-
-## Integrate with your tools
-
-- [ ] [Set up project integrations](https://gitlab.zhizitech.org/ai/chatcoachuserprofile/-/settings/integrations)
-
-## Collaborate with your team
-
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.

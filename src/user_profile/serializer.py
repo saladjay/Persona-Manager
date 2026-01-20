@@ -514,6 +514,8 @@ class ProfileSerializer:
                 "user_id": profile.user_id,
                 "profile_version": profile.version,
                 "last_updated": profile.updated_at.isoformat(),
+                "last_update_source": profile.last_update_source,
+                "last_update_trigger_conversation_id": profile.last_update_trigger_conversation_id,
             },
         }
     
