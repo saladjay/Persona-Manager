@@ -4,19 +4,27 @@ from typing import Any
 
 
 def intimacy_label_zh(value: int) -> str:
-    if value < 30:
-        return "陌生期" # 0-29 陌生期
-    if value < 60:
-        return "熟悉期" # 30-59 熟悉期
-    return "亲密期" # 60-100 亲密期
+    if value <= 20:
+        return "陌生期"
+    if value <= 40:
+        return "熟人期"
+    if value <= 60:
+        return "朋友期"
+    if value <= 80:
+        return "亲密期"
+    return "羁绊期"
 
 
 def intimacy_label_en(value: int) -> str:
-    if value < 30:
-        return "Stranger" # 0-29 Stranger
-    if value < 60:
-        return "Familiar" # 30-59 Familiar
-    return "Intimate" # 60-100 Intimate
+    if value <= 20:
+        return "stranger"
+    if value <= 40:
+        return "acquaintance"
+    if value <= 60:
+        return "friend"
+    if value <= 80:
+        return "intimate"
+    return "bonded"
 
 
 def is_recovery_stage(value: Any) -> bool:
@@ -25,20 +33,28 @@ def is_recovery_stage(value: Any) -> bool:
 
 def normalize_intimacy_level(value: Any) -> int:
     if isinstance(value, (int, float)):
-        return max(0, min(101, int(value)))
+        return max(0, min(100, int(value)))
 
     if isinstance(value, str):
         text = value.strip()
         mapping = {
-            "陌生期": 20,   # 0-29 陌生期
-            "熟悉期": 50,   # 30-59 熟悉期
-            "亲密期": 80,   # 60-100 亲密期
-            "修复期": 50,   # 30-59 熟悉期
+            "陌生期": 10,
+            "熟人期": 30,
+            "熟悉期": 30,
+            "朋友期": 50,
+            "亲密期": 70,
+            "羁绊期": 90,
+            "修复期": 50,
+            "stranger": 10,
+            "acquaintance": 30,
+            "friend": 50,
+            "intimate": 70,
+            "bonded": 90,
         }
         if text in mapping:
             return mapping[text]
         try:
-            return max(0, min(101, int(float(text))))
+            return max(0, min(100, int(float(text))))
         except Exception:
             return 3
 
