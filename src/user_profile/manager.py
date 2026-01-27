@@ -16,6 +16,7 @@ from datetime import datetime
 from typing import Any, Callable, Optional
 
 from .explanation import Explanation, ExplanationGenerator
+from .config import validate_explicit_tag_codes, validate_explicit_tag_value
 from .models import (
     BehavioralPreference,
     BehavioralTraits,
@@ -189,6 +190,7 @@ class ProfileManager:
         Returns:
             创建的标签
         """
+        validate_explicit_tag_value(category, value)
         tag = ExplicitTag(
             category=category,
             name=name,
@@ -224,6 +226,7 @@ class ProfileManager:
         Returns:
             更新后的标签，不存在则返回 None
         """
+        validate_explicit_tag_value(category, value)
         updated_tag = self._tag_manager.update_tag(
             user_id, category, name, value, metadata
         )
@@ -1126,6 +1129,12 @@ class ProfileManager:
         Returns:
             设置后的画像
         """
+        if role is not None:
+            validate_explicit_tag_codes(role)
+        if style is not None:
+            validate_explicit_tag_codes(style)
+        if forbidden is not None:
+            validate_explicit_tag_codes(forbidden)
         profile = self.get_or_create_profile(user_id)
         
         if role is not None:

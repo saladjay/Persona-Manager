@@ -151,6 +151,19 @@ from .api import (
     create_api,
 )
 
+from .config import (
+    ExplicitTagInfo,
+    ExplicitTagsConfig,
+    ExplicitTagValidationError,
+    load_explicit_tags_config,
+    get_explicit_tags,
+    get_explicit_tag_codes,
+    get_explicit_tag_detail,
+    get_explicit_tag_details,
+    validate_explicit_tag_codes,
+    validate_explicit_tag_value,
+)
+
 __all__ = [
     # 枚举
     "ProfileLayer",
@@ -268,4 +281,15 @@ __all__ = [
     "UserProfileAPI",
     "handle_api_error",
     "create_api",
+    # 显式标签配置
+    "ExplicitTagInfo",
+    "ExplicitTagsConfig",
+    "ExplicitTagValidationError",
+    "load_explicit_tags_config",
+    "get_explicit_tags",
+    "get_explicit_tag_codes",
+    "get_explicit_tag_detail",
+    "get_explicit_tag_details",
+    "validate_explicit_tag_codes",
+    "validate_explicit_tag_value",
 ]

@@ -165,6 +165,7 @@ resp = api.context.analyze_context(
 #### `quick_setup_profile(user_id, role=None, style=None, forbidden=None, intimacy=None, reference=None)`
 
 - 用于一次性写入显式标签层（常用于 onboarding）
+- `role/style/forbidden` 会校验是否在显式标签配置中（`explicit_tags_2025-01-27.yaml`），非法值会抛 `VALIDATION_ERROR`
 
 ### 3.7 更新事件
 
@@ -188,6 +189,11 @@ resp = api.context.analyze_context(
 - `get_tag_hierarchy(user_id)`
 
 `category` 支持层级：例如 `"preference/food"`。
+
+### 4.2 显式标签定义（配置查询）
+
+- `list_explicit_tag_definitions(category=None)`：列出显式标签配置（`id/code/name/category`）
+- `get_explicit_tag_definition(code)`：获取单个显式标签配置详情
 
 ---
 

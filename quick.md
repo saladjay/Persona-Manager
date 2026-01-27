@@ -49,8 +49,14 @@ api.profile.quick_setup_profile(
     intimacy=65.0,
 )
 
+# 显式标签会校验是否在配置（explicit_tags_2025-01-27.yaml）中
+
 # 3) 增加自定义标签
 api.tag.create_tag(user_id, category="preference", name="language", value="中文")
+
+# 3.1) 如需查看可用显式标签配置
+definitions = api.tag.list_explicit_tag_definitions(category="role")
+print(definitions.data["tags"])
 
 # 4) 生成给 LLM 的 prompt
 prompt_resp = api.profile.serialize_to_prompt(user_id, max_tokens=200, language="zh")

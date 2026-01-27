@@ -46,6 +46,9 @@ assert loaded is not None
 
 显式标签属于最高优先级，常用于用户明确设定的角色/风格/禁忌等。
 
+> 显式标签的可选值来自 `explicit_tags_2025-01-27.yaml`，
+> 写入时会校验 value/code 是否在配置中（不合法会抛 `ValidationError`）。
+
 ```python
 from user_profile import ProfileManager
 
@@ -67,6 +70,15 @@ mgr.add_tag(user_id, "preference", "food", "中餐")
 # 查询
 print([t.full_key for t in mgr.list_tags(user_id)])
 print(mgr.get_tag_hierarchy(user_id))
+```
+
+如需查询可用显式标签清单/详情：
+
+```python
+from user_profile import get_explicit_tag_codes, get_explicit_tag_details
+
+print(get_explicit_tag_codes())
+print(get_explicit_tag_details("role"))
 ```
 
 ---

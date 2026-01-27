@@ -1,3 +1,5 @@
+> ⚠️ 已迁移：显式标签配置已转为 `explicit_tags_2025-01-27.yaml`，后续以该 YAML 为准。
+
 | id | code | name | category |
 |---:|---|---|---|
 | 1 | GENTLE | 温柔 | PERSONALITY |

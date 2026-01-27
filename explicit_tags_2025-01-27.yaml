@@ -1,0 +1,170 @@
+version: "2025-01-27"
+tags:
+  - id: 1
+    code: GENTLE
+    name: "温柔"
+    category: PERSONALITY
+  - id: 2
+    code: DELICATE
+    name: "细腻"
+    category: PERSONALITY
+  - id: 3
+    code: HUMOROUS
+    name: "幽默"
+    category: PERSONALITY
+  - id: 4
+    code: PURE
+    name: "纯情"
+    category: PERSONALITY
+  - id: 5
+    code: ROMANTIC
+    name: "浪漫"
+    category: PERSONALITY
+  - id: 6
+    code: MATURE
+    name: "成熟"
+    category: PERSONALITY
+  - id: 7
+    code: WISE
+    name: "睿智"
+    category: PERSONALITY
+  - id: 8
+    code: WITTY
+    name: "风趣"
+    category: PERSONALITY
+  - id: 9
+    code: CUTE
+    name: "可爱"
+    category: PERSONALITY
+  - id: 10
+    code: PLAYFUL
+    name: "俏皮"
+    category: PERSONALITY
+  - id: 11
+    code: COLD
+    name: "高冷"
+    category: PERSONALITY
+  - id: 12
+    code: SHY
+    name: "害羞"
+    category: PERSONALITY
+  - id: 13
+    code: INTROVERTED
+    name: "内向"
+    category: PERSONALITY
+  - id: 14
+    code: BRAVE
+    name: "勇敢"
+    category: PERSONALITY
+  - id: 15
+    code: OPEN_MINDED
+    name: "思想开放"
+    category: PERSONALITY
+  - id: 16
+    code: BALANCED
+    name: "平衡"
+    category: PERSONALITY
+  - id: 17
+    code: TOLERANT
+    name: "包容"
+    category: PERSONALITY
+  - id: 18
+    code: RESILIENT
+    name: "坚韧"
+    category: PERSONALITY
+  - id: 19
+    code: HIGH_IQ
+    name: "高智商"
+    category: ABILITY
+  - id: 20
+    code: HIGH_EQ
+    name: "高情商"
+    category: ABILITY
+  - id: 21
+    code: INTELLIGENT
+    name: "聪慧"
+    category: ABILITY
+  - id: 22
+    code: LEARNED
+    name: "博学"
+    category: ABILITY
+  - id: 23
+    code: TALENTED
+    name: "才华横溢"
+    category: ABILITY
+  - id: 24
+    code: ELEGANT
+    name: "优雅"
+    category: TEMPERAMENT
+  - id: 25
+    code: GENTLEMAN
+    name: "绅士"
+    category: TEMPERAMENT
+  - id: 26
+    code: DOMINEERING
+    name: "霸气"
+    category: TEMPERAMENT
+  - id: 27
+    code: SUNNY
+    name: "阳光"
+    category: TEMPERAMENT
+  - id: 28
+    code: REFINED
+    name: "斯文"
+    category: TEMPERAMENT
+  - id: 29
+    code: ROGUE_HANDSOME
+    name: "痞帅"
+    category: TEMPERAMENT
+  - id: 30
+    code: DEMONIC
+    name: "妖孽"
+    category: TEMPERAMENT
+  - id: 31
+    code: ASCETIC
+    name: "禁欲"
+    category: TEMPERAMENT
+  - id: 32
+    code: SEDUCTIVE
+    name: "邪魅"
+    category: TEMPERAMENT
+  - id: 33
+    code: DISSOLUTE
+    name: "风流"
+    category: TEMPERAMENT
+  - id: 34
+    code: SICKLY_CUTE
+    name: "病娇"
+    category: TEMPERAMENT
+  - id: 35
+    code: UNIQUE
+    name: "独特"
+    category: TEMPERAMENT
+  - id: 36
+    code: WARM_MAN
+    name: "暖男"
+    category: RELATION
+  - id: 37
+    code: LOYAL_DOG
+    name: "忠犬"
+    category: RELATION
+  - id: 38
+    code: OVERBEARING
+    name: "霸道"
+    category: RELATION
+  - id: 39
+    code: STRONG
+    name: "强势"
+    category: RELATION
+  - id: 40
+    code: ACTIVE
+    name: "主动"
+    category: RELATION
+  - id: 41
+    code: CONSIDERATE
+    name: "体贴"
+    category: RELATION
+  - id: 42
+    code: UNDERSTANDING
+    name: "善解人意"
+    category: RELATION

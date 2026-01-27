@@ -22,6 +22,7 @@ from .context_analyzer import (
     ConversationMessage,
     PersistentInsight,
 )
+from .config import get_explicit_tag_detail, get_explicit_tag_details
 from .explanation import Explanation, ExplanationGenerator
 from .manager import ProfileManager
 from .models import (
@@ -1159,6 +1160,76 @@ class TagAPI:
             raise APIError(
                 APIErrorCode.INTERNAL_ERROR,
                 f"Failed to get tag hierarchy: {str(e)}",
+            )
+
+    def list_explicit_tag_definitions(
+        self,
+        category: Optional[str] = None,
+    ) -> APIResponse:
+        """获取显式标签定义列表（配置）。
+
+        Args:
+            category: 可选的类别过滤
+
+        Returns:
+            APIResponse: 标签定义列表（包含 id/code/name/category）
+        """
+        try:
+            details = get_explicit_tag_details(category)
+            return APIResponse(
+                data={
+                    "tags": [
+                        {
+                            "id": tag.id,
+                            "code": tag.code,
+                            "name": tag.name,
+                            "category": tag.category,
+                        }
+                        for tag in details
+                    ],
+                    "count": len(details),
+                    "category_filter": category,
+                },
+                message="Explicit tag definitions retrieved",
+            )
+        except Exception as e:
+            raise APIError(
+                APIErrorCode.INTERNAL_ERROR,
+                f"Failed to list explicit tag definitions: {str(e)}",
+            )
+
+    def get_explicit_tag_definition(self, code: str) -> APIResponse:
+        """获取显式标签定义详情（配置）。
+
+        Args:
+            code: 标签 code
+
+        Returns:
+            APIResponse: 标签定义详情
+        """
+        try:
+            detail = get_explicit_tag_detail(code)
+            if detail is None:
+                raise APIError(
+                    APIErrorCode.TAG_NOT_FOUND,
+                    f"Tag definition not found for code: {code}",
+                    {"code": code},
+                )
+            return APIResponse(
+                data={
+                    "id": detail.id,
+                    "code": detail.code,
+                    "name": detail.name,
+                    "category": detail.category,
+                },
+                message="Explicit tag definition retrieved",
+            )
+        except APIError:
+            raise
+        except Exception as e:
+            raise APIError(
+                APIErrorCode.INTERNAL_ERROR,
+                f"Failed to get explicit tag definition: {str(e)}",
             )
 
 
