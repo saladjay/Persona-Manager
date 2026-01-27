@@ -42,6 +42,10 @@ from .models import (
     
     # 行为信号
     BehaviorSignals,
+
+    # Trait Vector（Stage3）
+    TraitState,
+    TraitVector,
     
     # 完整画像
     UserProfile,
@@ -102,6 +106,23 @@ from .updater import (
 
 from .manager import ProfileManager
 
+from .trait_schema import (
+    SCHEMA_VERSION,
+    GLOBAL_RULES,
+    TRAIT_DIMENSIONS,
+    TRAITS,
+    STANDARD_TRAITS,
+    TRAIT_SCHEMA,
+)
+
+from .policy import (
+    PolicyResult,
+    discretize,
+    load_rule_table,
+    compile_trait_vector_to_policy,
+    format_policy_instructions,
+)
+
 from .context_analyzer import (
     ConversationMessage,
     ConversationContext,
@@ -157,6 +178,10 @@ __all__ = [
     
     # 信号
     "BehaviorSignals",
+
+    # Trait Vector
+    "TraitState",
+    "TraitVector",
     
     # 画像
     "UserProfile",
@@ -209,6 +234,21 @@ __all__ = [
     
     # 统一管理器
     "ProfileManager",
+
+    # Trait schema
+    "SCHEMA_VERSION",
+    "GLOBAL_RULES",
+    "TRAIT_DIMENSIONS",
+    "TRAITS",
+    "STANDARD_TRAITS",
+    "TRAIT_SCHEMA",
+
+    # Policy layer
+    "PolicyResult",
+    "discretize",
+    "load_rule_table",
+    "compile_trait_vector_to_policy",
+    "format_policy_instructions",
     
     # 上下文分析
     "ConversationMessage",

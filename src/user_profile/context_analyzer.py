@@ -31,8 +31,8 @@ class ConversationMessage(BaseModel):
     """对话消息。"""
     role: str = Field(..., description="消息角色: user/assistant/system")
     content: str = Field(..., description="消息内容")
-    timestamp: datetime = Field(default_factory=datetime.now)
-    metadata: dict[str, Any] = Field(default_factory=dict)
+    # timestamp: datetime = Field(default_factory=datetime.now)
+    # metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class ConversationContext(BaseModel):

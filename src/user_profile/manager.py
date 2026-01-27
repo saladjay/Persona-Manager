@@ -24,6 +24,7 @@ from .models import (
     ProfileElement,
     ProfileLayer,
     SessionState,
+    TraitVector,
     UserProfile,
 )
 from .preference_learner import (
@@ -38,6 +39,7 @@ from .serializer import OutputFormat, ProfileSerializer, SerializationConfig
 from .store import InMemoryProfileStore, ProfileStore
 from .tag_manager import ExplicitTag, ExplicitTagManager
 from .updater import ProfileUpdater, UpdateEvent
+from .trait_schema import GLOBAL_RULES, SCHEMA_VERSION, STANDARD_TRAITS
 
 
 class ProfileManager:
@@ -75,6 +77,7 @@ class ProfileManager:
         self,
         store: Optional[ProfileStore] = None,
         latency_bound_ms: int = 100,
+        trait_rules: Optional[dict[str, Any]] = None,
     ) -> None:
         """初始化画像管理器。
         
@@ -95,6 +98,10 @@ class ProfileManager:
             store=self._store,
             latency_bound_ms=latency_bound_ms,
         )
+
+        self._trait_rules: dict[str, Any] = dict(GLOBAL_RULES)
+        if trait_rules:
+            self._trait_rules.update(trait_rules)
     
     # ==================== 画像基础操作 ====================
     
@@ -281,6 +288,279 @@ class ProfileManager:
             标签列表
         """
         return self._tag_manager.list_tags(user_id, category)
+
+    def upsert_tag(
+        self,
+        user_id: str,
+        category: str,
+        name: str,
+        value: Any,
+        metadata: Optional[dict[str, Any]] = None,
+    ) -> ExplicitTag:
+        existing = self.get_tag(user_id, category, name)
+        if existing is None:
+            return self.add_tag(user_id, category, name, value, metadata)
+
+        updated = self.update_tag(user_id, category, name, value, metadata)
+        if updated is None:
+            return self.add_tag(user_id, category, name, value, metadata)
+        return updated
+
+    def upsert_tag_with_incrementing_counter(
+        self,
+        user_id: str,
+        category: str,
+        name: str,
+        value: dict[str, Any],
+        *,
+        counter_key: str = "count",
+        delta: int = 1,
+        metadata: Optional[dict[str, Any]] = None,
+    ) -> ExplicitTag:
+        existing = self.get_tag(user_id, category, name)
+        current_count = 0
+        if existing is not None and isinstance(existing.value, dict):
+            try:
+                current_count = int(existing.value.get(counter_key, 0))
+            except Exception:
+                current_count = 0
+
+        payload = dict(value)
+        payload[counter_key] = current_count + delta
+        return self.upsert_tag(user_id, category, name, payload, metadata)
+
+    def update_trait_vector_from_mappings(
+        self,
+        user_id: str,
+        mappings: list[dict[str, Any]],
+        *,
+        source: str = "trait_mapping",
+    ) -> UserProfile:
+        profile = self.get_or_create_profile(user_id)
+
+        trigger_conversation_id: str | None = None
+
+        if profile.trait_vector is None:
+            profile.trait_vector = TraitVector(schema_version=SCHEMA_VERSION)
+
+        default_value = float(self._trait_rules.get("default_value", 0.5))
+        max_update_delta = float(self._trait_rules.get("max_update_delta", 0.05))
+        ema_alpha = float(self._trait_rules.get("ema_alpha", 0.9))
+        min_evidence_count = int(self._trait_rules.get("min_evidence_count", 3))
+        min_consistent_direction_count = int(
+            self._trait_rules.get("min_consistent_direction_count", 3)
+        )
+        direction_epsilon = float(self._trait_rules.get("direction_epsilon", 0.01))
+        min_confidence_to_count = float(self._trait_rules.get("min_confidence_to_count", 0.7))
+
+        now = datetime.now()
+        vec = profile.trait_vector
+
+        for m in mappings:
+            if trigger_conversation_id is None:
+                conv = m.get("trigger_conversation_id") or m.get("conversation_id")
+                if isinstance(conv, str) and conv.strip():
+                    trigger_conversation_id = conv.strip()
+
+            action = str(m.get("action") or "").upper()
+            if action != "MAP":
+                continue
+
+            target = m.get("target_trait") or m.get("mapped_to")
+            if not target:
+                continue
+
+            target_trait = str(target)
+            if target_trait not in STANDARD_TRAITS:
+                continue
+
+            state = vec.get_or_create(target_trait, default_value)
+            if state.frozen:
+                continue
+
+            conf_value = m.get("confidence")
+            conf: float | None
+            if isinstance(conf_value, (int, float)):
+                conf = float(conf_value)
+                state.confidence = max(state.confidence, conf)
+            else:
+                conf = None
+
+            countable = True
+            if conf is not None:
+                countable = conf >= min_confidence_to_count
+
+            original_trait_name = m.get("original_trait_name") or m.get("trait_name") or ""
+            reason = str(m.get("reason") or "").strip()
+            if reason:
+                state.evidence.append(f"{source}: {original_trait_name} -> {target_trait}: {reason}")
+            else:
+                state.evidence.append(f"{source}: {original_trait_name} -> {target_trait}")
+            state.evidence = state.evidence[-10:]
+
+            if not countable:
+                state.last_updated_at = now
+                continue
+
+            state.evidence_count += 1
+
+            inferred_value = m.get("inferred_value")
+            if isinstance(inferred_value, (int, float)):
+                inferred = max(0.0, min(1.0, float(inferred_value)))
+                old = float(state.value)
+                diff = inferred - old
+                if diff > direction_epsilon:
+                    direction = 1
+                elif diff < -direction_epsilon:
+                    direction = -1
+                else:
+                    direction = 0
+
+                if direction == 0:
+                    state.last_direction = 0
+                    state.direction_streak = 0
+                else:
+                    if int(getattr(state, "last_direction", 0)) == direction:
+                        state.direction_streak = int(getattr(state, "direction_streak", 0)) + 1
+                    else:
+                        state.direction_streak = 1
+                    state.last_direction = direction
+
+                if (
+                    state.evidence_count >= min_evidence_count
+                    and direction != 0
+                    and state.direction_streak >= min_consistent_direction_count
+                ):
+                    ema = ema_alpha * old + (1.0 - ema_alpha) * inferred
+                    delta = ema - old
+                    if delta > max_update_delta:
+                        delta = max_update_delta
+                    elif delta < -max_update_delta:
+                        delta = -max_update_delta
+                    state.value = max(0.0, min(1.0, old + delta))
+
+            state.last_updated_at = now
+
+        vec.updated_at = now
+
+        profile.last_update_source = source
+        profile.last_update_trigger_conversation_id = trigger_conversation_id
+        self.save_profile(profile)
+        return profile
+
+    def set_trait_frozen(
+        self,
+        user_id: str,
+        trait_name: str,
+        frozen: bool = True,
+    ) -> UserProfile:
+        profile = self.get_or_create_profile(user_id)
+
+        if profile.trait_vector is None:
+            profile.trait_vector = TraitVector(schema_version=SCHEMA_VERSION)
+
+        default_value = float(self._trait_rules.get("default_value", 0.5))
+        state = profile.trait_vector.get_or_create(str(trait_name), default_value)
+        state.frozen = bool(frozen)
+        state.last_updated_at = datetime.now()
+        profile.trait_vector.updated_at = datetime.now()
+
+        profile.last_update_source = "manual_override"
+        profile.last_update_trigger_conversation_id = None
+
+        self.save_profile(profile)
+        return profile
+
+    def rollback_profile(self, user_id: str, steps: int = 1) -> Optional[UserProfile]:
+        if steps <= 0:
+            return self.get_profile(user_id)
+
+        current = self.get_profile(user_id)
+        if current is None:
+            return None
+
+        history = self.get_version_history(user_id, limit=steps)
+        if len(history) < steps:
+            return None
+
+        target = history[steps - 1]
+        target.version = current.version
+
+        target.last_update_source = "rollback"
+        target.last_update_trigger_conversation_id = None
+
+        self._reset_user_tags_from_profile(user_id, target)
+        self.save_profile(target)
+        return self.get_profile(user_id)
+
+    def rollback_profile_to_version(
+        self,
+        user_id: str,
+        target_version: int,
+        *,
+        search_limit: int = 100,
+    ) -> Optional[UserProfile]:
+        if target_version <= 0:
+            return None
+
+        current = self.get_profile(user_id)
+        if current is None:
+            return None
+        if current.version == target_version:
+            return current
+
+        history = self.get_version_history(user_id, limit=search_limit)
+        target: UserProfile | None = None
+        for p in history:
+            if p.version == target_version:
+                target = p
+                break
+
+        if target is None:
+            return None
+
+        target.version = current.version
+
+        target.last_update_source = "rollback"
+        target.last_update_trigger_conversation_id = None
+        self._reset_user_tags_from_profile(user_id, target)
+        self.save_profile(target)
+        return self.get_profile(user_id)
+
+    def _reset_user_tags_from_profile(self, user_id: str, profile: UserProfile) -> None:
+        self._tag_manager.clear_user_tags(user_id)
+
+        explicit = profile.explicit
+        if explicit.role:
+            self._tag_manager.create_tag(
+                user_id,
+                ExplicitTag(category="role", name="role", value=list(explicit.role)),
+            )
+        if explicit.style:
+            self._tag_manager.create_tag(
+                user_id,
+                ExplicitTag(category="style", name="style", value=list(explicit.style)),
+            )
+        if explicit.forbidden:
+            self._tag_manager.create_tag(
+                user_id,
+                ExplicitTag(category="forbidden", name="forbidden", value=list(explicit.forbidden)),
+            )
+        if explicit.reference:
+            self._tag_manager.create_tag(
+                user_id,
+                ExplicitTag(category="reference", name="reference", value=list(explicit.reference)),
+            )
+
+        for full_key, value in (explicit.custom_tags or {}).items():
+            category = "custom"
+            name = str(full_key)
+            if "/" in str(full_key):
+                category, name = str(full_key).rsplit("/", 1)
+            self._tag_manager.create_tag(
+                user_id,
+                ExplicitTag(category=str(category), name=str(name), value=value),
+            )
     
     def get_tag_hierarchy(self, user_id: str) -> dict:
         """获取标签层级结构。

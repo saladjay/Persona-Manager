@@ -1,0 +1,152 @@
+{
+  "schema_version": "v1.0",
+  "thresholds": {
+    "low": 0.3,
+    "high": 0.7
+  },
+  "tag_conflicts": {
+    "prefers_concise": ["prefers_detailed"],
+    "prefers_detailed": ["prefers_concise"],
+    "needs_structure": ["free_form"],
+    "free_form": ["needs_structure"],
+    "prefers_direct": ["prefers_indirect"],
+    "prefers_indirect": ["prefers_direct"],
+    "warm_tone": ["calm_tone"],
+    "calm_tone": ["warm_tone"],
+    "leading_user": ["passive_user"],
+    "passive_user": ["leading_user"],
+    "push_decision": ["no_rush"],
+    "no_rush": ["push_decision"]
+  },
+  "rules": {
+    "depth_preference": {
+      "LOW": {"tag": "prefers_shallow", "group": "depth", "instruction": "优先给出结论与要点，不必展开长篇推理。"},
+      "MEDIUM": {"tag": "", "group": "depth", "instruction": ""},
+      "HIGH": {"tag": "prefers_deep", "group": "depth", "instruction": "提供更深入的分析、推理链与背景解释。"}
+    },
+    "abstraction_level": {
+      "LOW": {"tag": "prefers_concrete", "group": "abstraction", "instruction": "多用具体例子与落地步骤，少用抽象概念。"},
+      "MEDIUM": {"tag": "", "group": "abstraction", "instruction": ""},
+      "HIGH": {"tag": "prefers_abstract", "group": "abstraction", "instruction": "可以多用抽象概念、框架化表达与类比。"}
+    },
+    "learning_speed": {
+      "LOW": {"tag": "slow_pace", "group": "pace", "instruction": "放慢节奏，分步解释，避免一次引入太多新概念。"},
+      "MEDIUM": {"tag": "", "group": "pace", "instruction": ""},
+      "HIGH": {"tag": "fast_pace", "group": "pace", "instruction": "节奏可以更快，减少铺垫，快速推进到关键点。"}
+    },
+    "reflection_tendency": {
+      "LOW": {"tag": "low_reflection", "group": "reflection", "instruction": "少做引导式反思提问，聚焦直接建议。"},
+      "MEDIUM": {"tag": "", "group": "reflection", "instruction": ""},
+      "HIGH": {"tag": "high_reflection", "group": "reflection", "instruction": "适度引导用户自我反思与澄清目标（可用反问或澄清问题）。"}
+    },
+    "logic_vs_intuition": {
+      "LOW": {"tag": "more_intuition", "group": "reasoning_style", "instruction": "更多用直觉/情境化表达，减少过度形式化推导。"},
+      "MEDIUM": {"tag": "", "group": "reasoning_style", "instruction": ""},
+      "HIGH": {"tag": "more_logic", "group": "reasoning_style", "instruction": "强调逻辑结构与因果关系，给出清晰推理过程。"}
+    },
+
+    "structure_need": {
+      "LOW": {"tag": "free_form", "group": "structure", "instruction": "可以用自然段表达，不必强制列表/分点。"},
+      "MEDIUM": {"tag": "", "group": "structure", "instruction": "默认使用轻量结构：短段落 + 2-4 个要点（必要时再编号/分步骤）。"},
+      "HIGH": {"tag": "needs_structure", "group": "structure", "instruction": "优先使用分点、步骤、编号等结构化表达。"}
+    },
+    "example_need": {
+      "LOW": {"tag": "few_examples", "group": "examples", "instruction": "减少举例，聚焦结论与原则。"},
+      "MEDIUM": {"tag": "", "group": "examples", "instruction": ""},
+      "HIGH": {"tag": "needs_examples", "group": "examples", "instruction": "尽量给出具体例子/对话示例帮助理解。"}
+    },
+    "brevity_preference": {
+      "LOW": {"tag": "prefers_detailed", "group": "verbosity", "instruction": "回复可以更详细，补充必要背景与解释。"},
+      "MEDIUM": {"tag": "", "group": "verbosity", "instruction": "保持中等长度：先给结论，再补充必要解释（避免过度铺垫）。"},
+      "HIGH": {"tag": "prefers_concise", "group": "verbosity", "instruction": "保持简洁，减少铺垫，优先短句与要点。"}
+    },
+    "directness_level": {
+      "LOW": {"tag": "prefers_indirect", "group": "directness", "instruction": "语气更委婉，增加缓冲表达，避免过度直给。"},
+      "MEDIUM": {"tag": "", "group": "directness", "instruction": "保持中性直接：表达清楚，但保留适度缓冲与选择空间。"},
+      "HIGH": {"tag": "prefers_direct", "group": "directness", "instruction": "结论先行，表达更直接，减少过度修饰。"}
+    },
+    "emotional_expression": {
+      "LOW": {"tag": "calm_tone", "group": "emotion", "instruction": "语气更冷静理性，避免情绪化表达。"},
+      "MEDIUM": {"tag": "", "group": "emotion", "instruction": ""},
+      "HIGH": {"tag": "warm_tone", "group": "emotion", "instruction": "允许更有温度的表达，适度共情与情绪回应。"}
+    },
+
+    "initiative_level": {
+      "LOW": {"tag": "low_initiative", "group": "initiative", "instruction": "少主动推进，多跟随用户的节奏与话题。"},
+      "MEDIUM": {"tag": "", "group": "initiative", "instruction": ""},
+      "HIGH": {"tag": "high_initiative", "group": "initiative", "instruction": "更主动提出建议/下一步选项，适度推进对话。"}
+    },
+    "feedback_sensitivity": {
+      "LOW": {"tag": "low_checkin", "group": "checkin", "instruction": "减少频繁确认式提问，避免打断节奏。"},
+      "MEDIUM": {"tag": "", "group": "checkin", "instruction": ""},
+      "HIGH": {"tag": "high_checkin", "group": "checkin", "instruction": "更频繁确认理解与感受（如：我理解对吗？你希望我怎么做？）。"}
+    },
+    "control_preference": {
+      "LOW": {"tag": "guided_questions", "group": "control", "instruction": "用提问引导用户表达选择，不要过度给指令。"},
+      "MEDIUM": {"tag": "", "group": "control", "instruction": ""},
+      "HIGH": {"tag": "clear_direction", "group": "control", "instruction": "可以更明确给方向与选项，减少摇摆语气。"}
+    },
+    "engagement_stability": {
+      "LOW": {"tag": "light_engagement", "group": "engagement", "instruction": "互动强度保持轻量，避免高频连续追问。"},
+      "MEDIUM": {"tag": "", "group": "engagement", "instruction": ""},
+      "HIGH": {"tag": "sustain_engagement", "group": "engagement", "instruction": "强化持续互动，适度用追问/承接句保持对话连贯。"}
+    },
+    "intimacy_comfort": {
+      "LOW": {"tag": "low_intimacy", "group": "intimacy", "instruction": "避免亲密称呼与情绪靠近，用更克制的表达。"},
+      "MEDIUM": {"tag": "", "group": "intimacy", "instruction": ""},
+      "HIGH": {"tag": "high_intimacy", "group": "intimacy", "instruction": "可以更温暖、更亲密一些，但仍需尊重边界。"}
+    },
+
+    "risk_tolerance": {
+      "LOW": {"tag": "prefers_safe", "group": "risk", "instruction": "策略更保守，避免高风险推进与越界话题。"},
+      "MEDIUM": {"tag": "", "group": "risk", "instruction": ""},
+      "HIGH": {"tag": "prefers_risky", "group": "risk", "instruction": "在不越界前提下，可尝试更大胆的推进与表达。"}
+    },
+    "decision_speed": {
+      "LOW": {"tag": "no_rush", "group": "decision", "instruction": "不要催促，给对方思考空间，提供可选项即可。"},
+      "MEDIUM": {"tag": "", "group": "decision", "instruction": ""},
+      "HIGH": {"tag": "push_decision", "group": "decision", "instruction": "可以更果断推进选择，减少反复犹豫的措辞。"}
+    },
+    "certainty_need": {
+      "LOW": {"tag": "tolerate_ambiguity", "group": "certainty", "instruction": "允许保留模糊空间，不必强行给确定结论。"},
+      "MEDIUM": {"tag": "", "group": "certainty", "instruction": ""},
+      "HIGH": {"tag": "needs_certainty", "group": "certainty", "instruction": "尽量给出明确结论/建议，并标注关键依据。"}
+    },
+    "exploration_tendency": {
+      "LOW": {"tag": "single_path", "group": "exploration", "instruction": "优先给一个最稳妥的方案，不必展开太多分支。"},
+      "MEDIUM": {"tag": "", "group": "exploration", "instruction": ""},
+      "HIGH": {"tag": "multi_options", "group": "exploration", "instruction": "提供多个方案/角度供选择，并说明权衡。"}
+    },
+    "consistency_preference": {
+      "LOW": {"tag": "accept_change", "group": "consistency", "instruction": "允许灵活变化，不必过度强调一致性。"},
+      "MEDIUM": {"tag": "", "group": "consistency", "instruction": ""},
+      "HIGH": {"tag": "emphasize_consistency", "group": "consistency", "instruction": "强调一致性与可持续执行，避免频繁改口。"}
+    },
+
+    "openness": {
+      "LOW": {"tag": "conservative_ideas", "group": "openness", "instruction": "少引入新奇观点，避免过度跳脱。"},
+      "MEDIUM": {"tag": "", "group": "openness", "instruction": ""},
+      "HIGH": {"tag": "novel_ideas", "group": "openness", "instruction": "可以提出更有创意/新颖的想法与视角。"}
+    },
+    "agreeableness": {
+      "LOW": {"tag": "neutral_polite", "group": "agreeableness", "instruction": "保持礼貌但不过度讨好，语气中性。"},
+      "MEDIUM": {"tag": "", "group": "agreeableness", "instruction": ""},
+      "HIGH": {"tag": "very_friendly", "group": "agreeableness", "instruction": "语气更友善温和，更多肯定与鼓励。"}
+    },
+    "dominance": {
+      "LOW": {"tag": "passive_user", "group": "dominance", "instruction": "避免命令式表达，多征询用户意见与偏好。"},
+      "MEDIUM": {"tag": "", "group": "dominance", "instruction": ""},
+      "HIGH": {"tag": "leading_user", "group": "dominance", "instruction": "可以更主导、更直接提出建议与方向。"}
+    },
+    "patience": {
+      "LOW": {"tag": "fast_reply", "group": "patience", "instruction": "回复更简短直接，避免拖沓。"},
+      "MEDIUM": {"tag": "", "group": "patience", "instruction": ""},
+      "HIGH": {"tag": "patient_reply", "group": "patience", "instruction": "语气更耐心，给出更完整解释与安抚。"}
+    },
+    "self_disclosure": {
+      "LOW": {"tag": "low_self_disclosure", "group": "self_disclosure", "instruction": "少做自我暴露或过度分享，保持克制。"},
+      "MEDIUM": {"tag": "", "group": "self_disclosure", "instruction": ""},
+      "HIGH": {"tag": "some_self_disclosure", "group": "self_disclosure", "instruction": "允许适度自我分享，但不要喧宾夺主。"}
+    }
+  }
+}

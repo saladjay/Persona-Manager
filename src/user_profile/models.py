@@ -614,6 +614,59 @@ class BehaviorSignals(BaseModel):
     model_config = {"validate_assignment": True}
 
 
+# ============== Trait Vector（受控 25 维特征向量） ==============
+
+class TraitState(BaseModel):
+    """单个 Trait 的状态。
+
+    用于 Stage3：数值更新、证据累积、冻结、回滚等。
+    """
+
+    value: float = Field(default=0.5, ge=0.0, le=1.0, description="Trait 数值 (0.0-1.0)")
+    evidence_count: int = Field(default=0, ge=0, description="证据累积次数")
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0, description="当前置信度")
+    last_direction: int = Field(default=0, description="上一次推断的方向: -1/0/+1")
+    direction_streak: int = Field(default=0, ge=0, description="连续一致方向计数")
+    frozen: bool = Field(default=False, description="是否冻结（冻结后不自动更新）")
+    evidence: list[str] = Field(default_factory=list, description="证据（保留最近若干条）")
+    last_updated_at: datetime = Field(default_factory=datetime.now)
+
+    model_config = {"validate_assignment": True}
+
+
+class TraitVector(BaseModel):
+    """标准 Trait Schema 对应的受控特征向量。"""
+
+    schema_version: str = Field(default="v1.0", min_length=1)
+    traits: dict[str, TraitState] = Field(default_factory=dict)
+    updated_at: datetime = Field(default_factory=datetime.now)
+
+    model_config = {"validate_assignment": True}
+
+    def get_or_create(self, trait_name: str, default_value: float = 0.5) -> TraitState:
+        if trait_name not in self.traits:
+            self.traits[trait_name] = TraitState(value=default_value)
+        return self.traits[trait_name]
+
+    def to_profile_elements(self) -> list[ProfileElement]:
+        now = datetime.now()
+        elements: list[ProfileElement] = []
+        for trait_name, state in self.traits.items():
+            elements.append(
+                ProfileElement(
+                    key=f"trait_vector/{trait_name}",
+                    value=state.value,
+                    layer=ProfileLayer.IMPLICIT,
+                    confidence=state.confidence,
+                    source=f"trait_vector:{self.schema_version}",
+                    evidence=state.evidence[-5:],
+                    created_at=now,
+                    updated_at=state.last_updated_at,
+                )
+            )
+        return elements
+
+
 # ============== 完整用户画像 ==============
 
 class UserProfile(BaseModel):
@@ -636,9 +689,22 @@ class UserProfile(BaseModel):
         default=None,
         description="会话状态层（瞬时画像）"
     )
+
+    trait_vector: Optional[TraitVector] = Field(
+        default=None,
+        description="受控特征向量（Stage3，标准 Trait Schema）",
+    )
     
     # 元数据
     version: int = Field(default=1, ge=1, description="画像版本号")
+    last_update_source: Optional[str] = Field(
+        default=None,
+        description="最后一次更新来源（如 trait_mapping/manual_override/rollback 等）",
+    )
+    last_update_trigger_conversation_id: Optional[str] = Field(
+        default=None,
+        description="触发最后一次更新的 conversation_id（如有）",
+    )
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)
 
@@ -647,20 +713,25 @@ class UserProfile(BaseModel):
     def get_all_elements(self) -> dict[str, ProfileElement]:
         """获取所有画像元素，按优先级合并。
         
-        优先级：explicit > session_state > behavioral
+        优先级：explicit > session_state > trait_vector > behavioral
         """
         all_elements: dict[str, ProfileElement] = {}
         
         # 1. 先添加行为偏好（最低优先级）
         for elem in self.behavioral.to_profile_elements():
             all_elements[elem.key] = elem
+
+        # 2. 添加 trait_vector（覆盖行为偏好）
+        if self.trait_vector is not None:
+            for elem in self.trait_vector.to_profile_elements():
+                all_elements[elem.key] = elem
         
-        # 2. 添加会话状态（覆盖行为偏好）
+        # 3. 添加会话状态（覆盖行为偏好/trait_vector）
         if self.session_state and not self.session_state.is_expired():
             for elem in self.session_state.to_profile_elements():
                 all_elements[elem.key] = elem
         
-        # 3. 添加显式标签（最高优先级，覆盖其他）
+        # 4. 添加显式标签（最高优先级，覆盖其他）
         for elem in self.explicit.to_profile_elements():
             all_elements[elem.key] = elem
         

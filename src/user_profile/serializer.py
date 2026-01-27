@@ -19,6 +19,7 @@ from .models import (
     UserProfile,
 )
 from .profile_merger import MergedProfileView
+from .intimacy import intimacy_label_en, intimacy_label_zh
 
 
 class OutputFormat(Enum):
@@ -169,13 +170,18 @@ class ProfileSerializer:
             lines.append(f"- 参考风格：{', '.join(explicit.reference)}")
         
         if explicit.intimacy != 50.0:  # 非默认值才显示
-            lines.append(f"- 亲密度：{explicit.intimacy:.0f}/100")
+            intimacy_value = int(round(explicit.intimacy))
+            intimacy_label = self._intimacy_label_zh(intimacy_value)
+            lines.append(f"- 亲密度：{intimacy_label}({intimacy_value})/100")
         
         if explicit.custom_tags:
             for key, value in explicit.custom_tags.items():
                 lines.append(f"- {key}：{value}")
         
         return lines
+
+    def _intimacy_label_zh(self, value: int) -> str:
+        return intimacy_label_zh(value)
     
     def _format_explicit_en(
         self,
@@ -199,13 +205,18 @@ class ProfileSerializer:
             lines.append(f"- Reference Style: {', '.join(explicit.reference)}")
         
         if explicit.intimacy != 50.0:
-            lines.append(f"- Intimacy: {explicit.intimacy:.0f}/100")
+            intimacy_value = int(round(explicit.intimacy))
+            intimacy_label = self._intimacy_label_en(intimacy_value)
+            lines.append(f"- Intimacy: {intimacy_label}({intimacy_value})/100")
         
         if explicit.custom_tags:
             for key, value in explicit.custom_tags.items():
                 lines.append(f"- {key}: {value}")
         
         return lines
+
+    def _intimacy_label_en(self, value: int) -> str:
+        return intimacy_label_en(value)
     
     def _format_behavioral_zh(
         self,
@@ -514,6 +525,8 @@ class ProfileSerializer:
                 "user_id": profile.user_id,
                 "profile_version": profile.version,
                 "last_updated": profile.updated_at.isoformat(),
+                "last_update_source": profile.last_update_source,
+                "last_update_trigger_conversation_id": profile.last_update_trigger_conversation_id,
             },
         }
     
