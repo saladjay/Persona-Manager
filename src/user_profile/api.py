@@ -168,6 +168,8 @@ def _serialize_profile(profile: UserProfile) -> dict[str, Any]:
             "forbidden": profile.explicit.forbidden,
             "reference": profile.explicit.reference,
             "intimacy": profile.explicit.intimacy,
+            "age": profile.explicit.age,
+            "gender": profile.explicit.gender,
             "custom_tags": profile.explicit.custom_tags,
         },
         "behavioral": profile.behavioral.to_dict(),
@@ -841,6 +843,8 @@ class ProfileAPI:
         role: Optional[list[str]] = None,
         style: Optional[list[str]] = None,
         forbidden: Optional[list[str]] = None,
+        age: Optional[int] = None,
+        gender: Optional[str] = None,
         intimacy: float = 50.0,
     ) -> APIResponse:
         """快速设置用户画像。
@@ -850,6 +854,8 @@ class ProfileAPI:
             role: 角色人设标签
             style: 回复风格标签
             forbidden: 禁止事项标签
+            age: 年龄（数字）
+            gender: 性别（male/female/unknown）
             intimacy: 亲密度
             
         Returns:
@@ -857,7 +863,7 @@ class ProfileAPI:
         """
         try:
             profile = self._manager.quick_setup_profile(
-                user_id, role, style, forbidden, intimacy
+                user_id, role, style, forbidden, age, gender, intimacy
             )
             return APIResponse(
                 data=_serialize_profile(profile),

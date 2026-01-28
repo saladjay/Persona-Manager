@@ -12,6 +12,21 @@ DEFAULT_EXPLICIT_TAGS_CONFIG = (
     Path(__file__).resolve().parents[2] / "explicit_tags_2025-01-27.yaml"
 )
 
+_AGE_SEGMENTS: list[tuple[int, Optional[int], str, str]] = [
+    (0, 17, "MINOR", "0-17"),
+    (18, 24, "YOUNG_ADULT", "18-24"),
+    (25, 34, "ADULT", "25-34"),
+    (35, 44, "MATURE", "35-44"),
+    (45, 54, "MIDDLE_AGED", "45-54"),
+    (55, None, "SENIOR", "55+"),
+]
+
+_GENDER_CODES = {
+    "male": ("MALE", "男"),
+    "female": ("FEMALE", "女"),
+    "unknown": ("UNKNOWN", "未知"),
+}
+
 
 class ExplicitTagValidationError(ValueError):
     """Raised when explicit tag value fails validation."""
@@ -79,6 +94,8 @@ def load_explicit_tags_config(
             )
         )
 
+    tags.extend(_build_hardcoded_explicit_tags())
+
     config = ExplicitTagsConfig(version=version, tags=tags)
     _CONFIG_CACHE[config_path] = config
     return config
@@ -135,7 +152,14 @@ def validate_explicit_tag_value(
     config: Optional[ExplicitTagsConfig] = None,
 ) -> None:
     cfg = config or load_explicit_tags_config()
-    if category.upper() not in cfg.categories:
+    category_upper = category.upper()
+    if category_upper == "AGE":
+        _validate_age_value(value)
+        return
+    if category_upper == "GENDER":
+        _validate_gender_value(value)
+        return
+    if category_upper not in cfg.categories:
         return
 
     values: Iterable[str]
@@ -148,4 +172,114 @@ def validate_explicit_tag_value(
     if invalid:
         raise ExplicitTagValidationError(
             f"Invalid explicit tag value(s) {invalid} for category {category}"
+        )
+
+
+def _build_hardcoded_explicit_tags() -> list[ExplicitTagInfo]:
+    tags: list[ExplicitTagInfo] = []
+    tag_id = 1001
+    for _, _, code, name in _AGE_SEGMENTS:
+        tags.append(
+            ExplicitTagInfo(
+                id=tag_id,
+                code=code,
+                name=name,
+                category="AGE",
+            )
+        )
+        tag_id += 1
+
+    for key, (code, name) in _GENDER_CODES.items():
+        tags.append(
+            ExplicitTagInfo(
+                id=tag_id,
+                code=code,
+                name=name,
+                category="GENDER",
+            )
+        )
+        tag_id += 1
+    return tags
+
+
+def _normalize_age_value(value: object) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        if value < 0:
+            return None
+        return int(value)
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        try:
+            numeric = float(text)
+        except ValueError:
+            return None
+        if numeric < 0:
+            return None
+        return int(numeric)
+    return None
+
+
+def _age_segment_code(age: int) -> str | None:
+    for start, end, code, _ in _AGE_SEGMENTS:
+        if end is None:
+            if age >= start:
+                return code
+            continue
+        if start <= age <= end:
+            return code
+    return None
+
+
+def _age_segment_label(age: int) -> str | None:
+    for start, end, _, label in _AGE_SEGMENTS:
+        if end is None:
+            if age >= start:
+                return label
+            continue
+        if start <= age <= end:
+            return label
+    return None
+
+
+def get_age_segment_code(age: object) -> str | None:
+    normalized = _normalize_age_value(age)
+    if normalized is None:
+        return None
+    return _age_segment_code(normalized)
+
+
+def get_age_segment_label(age: object) -> str | None:
+    normalized = _normalize_age_value(age)
+    if normalized is None:
+        return None
+    return _age_segment_label(normalized)
+
+
+def _validate_age_value(value: object) -> None:
+    values = value if isinstance(value, (list, tuple, set)) else [value]
+    invalid: list[object] = []
+    for item in values:
+        age = _normalize_age_value(item)
+        if age is None or _age_segment_code(age) is None:
+            invalid.append(item)
+    if invalid:
+        raise ExplicitTagValidationError(
+            f"Invalid age value(s) {invalid} for category AGE"
+        )
+
+
+def _validate_gender_value(value: object) -> None:
+    values = value if isinstance(value, (list, tuple, set)) else [value]
+    invalid: list[object] = []
+    for item in values:
+        normalized = str(item).strip().lower()
+        if normalized not in _GENDER_CODES:
+            invalid.append(item)
+    if invalid:
+        raise ExplicitTagValidationError(
+            f"Invalid gender value(s) {invalid} for category GENDER"
         )

@@ -20,6 +20,7 @@ from .models import (
 )
 from .profile_merger import MergedProfileView
 from .intimacy import intimacy_label_en, intimacy_label_zh
+from .config import get_age_segment_label
 
 
 class OutputFormat(Enum):
@@ -173,6 +174,13 @@ class ProfileSerializer:
             intimacy_value = int(round(explicit.intimacy))
             intimacy_label = self._intimacy_label_zh(intimacy_value)
             lines.append(f"- 亲密度：{intimacy_label}({intimacy_value})/100")
+
+        if explicit.age is not None:
+            age_label = get_age_segment_label(explicit.age) or str(explicit.age)
+            lines.append(f"- 年龄段：{age_label}")
+
+        if explicit.gender is not None:
+            lines.append(f"- 性别：{explicit.gender}")
         
         if explicit.custom_tags:
             for key, value in explicit.custom_tags.items():
@@ -208,6 +216,13 @@ class ProfileSerializer:
             intimacy_value = int(round(explicit.intimacy))
             intimacy_label = self._intimacy_label_en(intimacy_value)
             lines.append(f"- Intimacy: {intimacy_label}({intimacy_value})/100")
+
+        if explicit.age is not None:
+            age_label = get_age_segment_label(explicit.age) or str(explicit.age)
+            lines.append(f"- Age Segment: {age_label}")
+
+        if explicit.gender is not None:
+            lines.append(f"- Gender: {explicit.gender}")
         
         if explicit.custom_tags:
             for key, value in explicit.custom_tags.items():

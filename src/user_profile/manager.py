@@ -554,6 +554,16 @@ class ProfileManager:
                 user_id,
                 ExplicitTag(category="reference", name="reference", value=list(explicit.reference)),
             )
+        if explicit.age is not None:
+            self._tag_manager.create_tag(
+                user_id,
+                ExplicitTag(category="age", name="age", value=explicit.age),
+            )
+        if explicit.gender is not None:
+            self._tag_manager.create_tag(
+                user_id,
+                ExplicitTag(category="gender", name="gender", value=explicit.gender),
+            )
 
         for full_key, value in (explicit.custom_tags or {}).items():
             category = "custom"
@@ -589,6 +599,8 @@ class ProfileManager:
         forbidden_tags: list[str] = []
         reference_tags: list[str] = []
         custom_tags: dict[str, Any] = {}
+        age_value: Optional[int] = None
+        gender_value: Optional[str] = None
         
         for tag in tags:
             category_lower = tag.category.lower()
@@ -617,6 +629,13 @@ class ProfileManager:
                     profile.explicit.intimacy = float(tag.value)
                 except (ValueError, TypeError):
                     pass
+            elif category_lower == "age":
+                try:
+                    age_value = int(tag.value)
+                except (ValueError, TypeError):
+                    age_value = None
+            elif category_lower == "gender":
+                gender_value = str(tag.value)
             else:
                 # 存储为自定义标签
                 custom_tags[tag.full_key] = tag.value
@@ -630,6 +649,10 @@ class ProfileManager:
             profile.explicit.forbidden = forbidden_tags
         if reference_tags:
             profile.explicit.reference = reference_tags
+        if age_value is not None:
+            profile.explicit.age = age_value
+        if gender_value is not None:
+            profile.explicit.gender = gender_value
         if custom_tags:
             profile.explicit.custom_tags.update(custom_tags)
         
@@ -1115,6 +1138,8 @@ class ProfileManager:
         role: Optional[list[str]] = None,
         style: Optional[list[str]] = None,
         forbidden: Optional[list[str]] = None,
+        age: Optional[int] = None,
+        gender: Optional[str] = None,
         intimacy: float = 50.0,
     ) -> UserProfile:
         """快速设置用户画像的显式标签。
@@ -1124,6 +1149,8 @@ class ProfileManager:
             role: 角色人设标签
             style: 回复风格标签
             forbidden: 禁止事项标签
+            age: 年龄（数字）
+            gender: 性别（male/female/unknown）
             intimacy: 亲密度
             
         Returns:
@@ -1135,6 +1162,10 @@ class ProfileManager:
             validate_explicit_tag_codes(style)
         if forbidden is not None:
             validate_explicit_tag_codes(forbidden)
+        if age is not None:
+            validate_explicit_tag_value("age", age)
+        if gender is not None:
+            validate_explicit_tag_value("gender", gender)
         profile = self.get_or_create_profile(user_id)
         
         if role is not None:
@@ -1143,6 +1174,10 @@ class ProfileManager:
             profile.explicit.style = style
         if forbidden is not None:
             profile.explicit.forbidden = forbidden
+        if age is not None:
+            profile.explicit.age = age
+        if gender is not None:
+            profile.explicit.gender = gender
         profile.explicit.intimacy = intimacy
         profile.explicit.updated_at = datetime.now()
         

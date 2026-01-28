@@ -63,6 +63,15 @@ class ExplicitTags(BaseModel):
         le=100.0,
         description="亲密度 (0-100)"
     )
+    age: Optional[int] = Field(
+        default=None,
+        ge=0,
+        description="年龄（数字）"
+    )
+    gender: Optional[str] = Field(
+        default=None,
+        description="性别（male/female/unknown）"
+    )
     custom_tags: dict[str, Any] = Field(
         default_factory=dict,
         description="自定义标签键值对"
@@ -123,6 +132,30 @@ class ExplicitTags(BaseModel):
             created_at=self.created_at,
             updated_at=now,
         ))
+
+        if self.age is not None:
+            elements.append(ProfileElement(
+                key="explicit/age",
+                value=self.age,
+                layer=ProfileLayer.EXPLICIT,
+                confidence=1.0,
+                source="user_explicit",
+                evidence=["用户年龄设置"],
+                created_at=self.created_at,
+                updated_at=now,
+            ))
+
+        if self.gender is not None:
+            elements.append(ProfileElement(
+                key="explicit/gender",
+                value=self.gender,
+                layer=ProfileLayer.EXPLICIT,
+                confidence=1.0,
+                source="user_explicit",
+                evidence=["用户性别设置"],
+                created_at=self.created_at,
+                updated_at=now,
+            ))
         
         return elements
 
@@ -780,6 +813,8 @@ class UserProfile(BaseModel):
                 "forbidden": self.explicit.forbidden,
                 "role": self.explicit.role,
                 "intimacy": self.explicit.intimacy,
+                "age": self.explicit.age,
+                "gender": self.explicit.gender,
             },
             "behavioral": self.behavioral.to_dict(),
         }

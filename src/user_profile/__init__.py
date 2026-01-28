@@ -160,6 +160,8 @@ from .config import (
     get_explicit_tag_codes,
     get_explicit_tag_detail,
     get_explicit_tag_details,
+    get_age_segment_code,
+    get_age_segment_label,
     validate_explicit_tag_codes,
     validate_explicit_tag_value,
 )
@@ -290,6 +292,8 @@ __all__ = [
     "get_explicit_tag_codes",
     "get_explicit_tag_detail",
     "get_explicit_tag_details",
+    "get_age_segment_code",
+    "get_age_segment_label",
     "validate_explicit_tag_codes",
     "validate_explicit_tag_value",
 ]
