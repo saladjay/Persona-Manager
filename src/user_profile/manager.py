@@ -1182,6 +1182,7 @@ class ProfileManager:
         profile.explicit.updated_at = datetime.now()
         
         self.save_profile(profile)
+        self._reset_user_tags_from_profile(user_id, profile)
         return profile
     
     def get_profile_summary(self, user_id: str) -> Optional[dict[str, Any]]:
