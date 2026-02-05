@@ -16,7 +16,7 @@ from datetime import datetime
 from typing import Any, Callable, Optional
 
 from .explanation import Explanation, ExplanationGenerator
-from .config import validate_explicit_tag_codes, validate_explicit_tag_value
+from .config import validate_explicit_tag_codes, normalize_explicit_tag_codes, validate_explicit_tag_value
 from .models import (
     BehavioralPreference,
     BehavioralTraits,
@@ -1157,11 +1157,11 @@ class ProfileManager:
             设置后的画像
         """
         if role is not None:
-            validate_explicit_tag_codes(role)
+            role = normalize_explicit_tag_codes(role)
         if style is not None:
-            validate_explicit_tag_codes(style)
+            style = normalize_explicit_tag_codes(style)
         if forbidden is not None:
-            validate_explicit_tag_codes(forbidden)
+            forbidden = normalize_explicit_tag_codes(forbidden)
         if age is not None:
             validate_explicit_tag_value("age", age)
         if gender is not None:

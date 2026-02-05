@@ -139,11 +139,50 @@ def validate_explicit_tag_codes(
     config: Optional[ExplicitTagsConfig] = None,
 ) -> None:
     cfg = config or load_explicit_tags_config()
-    invalid = [str(v) for v in values if str(v) not in cfg.codes]
+    # Create a case-insensitive lookup set
+    codes_lower = {code.lower() for code in cfg.codes}
+    invalid = [str(v) for v in values if str(v).lower() not in codes_lower]
     if invalid:
         raise ExplicitTagValidationError(
             f"Invalid explicit tag value(s) {invalid}"
         )
+
+
+def normalize_explicit_tag_codes(
+    values: Iterable[object],
+    config: Optional[ExplicitTagsConfig] = None,
+) -> list[str]:
+    """Normalize explicit tag codes to uppercase format.
+    
+    Args:
+        values: Input tag codes (case-insensitive)
+        config: Optional explicit tags config
+        
+    Returns:
+        List of normalized (uppercase) tag codes
+        
+    Raises:
+        ExplicitTagValidationError: If any value is invalid
+    """
+    cfg = config or load_explicit_tags_config()
+    # Create a case-insensitive lookup map
+    codes_map = {code.lower(): code for code in cfg.codes}
+    
+    normalized = []
+    invalid = []
+    for v in values:
+        v_lower = str(v).lower()
+        if v_lower in codes_map:
+            normalized.append(codes_map[v_lower])
+        else:
+            invalid.append(str(v))
+    
+    if invalid:
+        raise ExplicitTagValidationError(
+            f"Invalid explicit tag value(s) {invalid}"
+        )
+    
+    return normalized
 
 
 def validate_explicit_tag_value(
